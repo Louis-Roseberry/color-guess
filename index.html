@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color guess</title>
+    <link rel="icon" href="images/cerlce-chromatique.jpg">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+        h1 { margin-top: 0; color: #2c3e50; }
+        p { color: #666; font-size: 1.1rem; }
+        
+        /* Style pour les boutons de difficulté */
+        .difficulty-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .diff-btn {
+            background-color: #e0e0e0;
+            color: #333;
+            border: 2px solid #ccc;
+            padding: 8px 14px;
+            font-size: 0.9rem;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: normal;
+        }
+        .diff-btn:hover {
+            background-color: #d0d0d0;
+        }
+        .diff-btn.active {
+            background-color: #007bff;
+            color: white;
+            border-color: #0056b3;
+            font-weight: bold;
+        }
+        .diff-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .color-box {
+            width: 100%;
+            height: 150px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+            font-size: 1.3rem;
+            transition: background-color 0.1s ease;
+            background-color: #ddd;
+            border: 1px solid #ccc;
+        }
+        
+        .sliders {
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .slider-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .slider-group label { width: 80px; font-weight: bold; text-align: left; }
+        .slider-group input { flex-grow: 1; cursor: pointer; }
+        .slider-group span { width: 40px; text-align: right; font-weight: bold; }
+        
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            font-weight: bold;
+        }
+        button:hover { background-color: #0056b3; }
+        button:active { transform: scale(0.98); }
+        
+        .comparison {
+            display: none;
+            justify-content: space-around;
+            margin: 20px 0;
+            gap: 15px;
+        }
+        .comp-box {
+            flex: 1;
+            height: 120px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.7);
+            font-size: 0.95rem;
+            white-space: pre-line;
+            text-align: center;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+        }
+        
+        #score-display {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #28a745;
+            margin: 15px 0;
+            display: none;
+        }
+        #timer {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #dc3545;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Color guess</h1>
+    
+    <div class="difficulty-container">
+        <button class="diff-btn" data-time="7" data-mode="normal">Facile (7s)</button>
+        <button class="diff-btn active" data-time="4" data-mode="normal">Moyen (4s)</button>
+        <button class="diff-btn" data-time="2" data-mode="normal">Difficile (2s)</button>
+        <button class="diff-btn" data-time="4" data-mode="chrono", style="background-color: rgb(245, 163, 163);">Chrono (4s)</button>
+    </div>
+
+    <p id="instructions">Mémorisez la couleur qui va s'afficher, puis tentez de la reproduire !</p>
+    
+    <div id="colorDisplay" class="color-box">Prêt ?</div>
+    <div id="timer"></div>
+
+    <div class="sliders" id="sliderContainer">
+        <div class="slider-group">
+            <label for="red" style="color: #dc3545;">Rouge :</label>
+            <input type="range" id="red" min="0" max="255" value="127">
+            <span id="redVal">127</span>
+        </div>
+        <div class="slider-group">
+            <label for="green" style="color: #28a745;">Vert :</label>
+            <input type="range" id="green" min="0" max="255" value="127">
+            <span id="greenVal">127</span>
+        </div>
+        <div class="slider-group">
+            <label for="blue" style="color: #007bff;">Bleu :</label>
+            <input type="range" id="blue" min="0" max="255" value="127">
+            <span id="blueVal">127</span>
+        </div>
+    </div>
+
+    <div class="comparison" id="comparisonContainer">
+        <div id="targetComp" class="comp-box">Originale</div>
+        <div id="userComp" class="comp-box">La vôtre</div>
+    </div>
+
+    <div id="score-display">Score : <span id="scoreText">0</span>/100</div>
+
+    <button id="actionBtn">Commencer la partie</button>
+</div>
+
+<script>
+    // Variables de jeu
+    let targetColor = { r: 0, g: 0, b: 0 };
+    let gameState = 'start'; 
+    let countdown;
+    let guessingInterval;
+    let guessingSeconds = 0;
+
+    // Configuration par défaut de la difficulté
+    let selectedTime = 4;
+    let selectedMode = 'normal';
+
+    // Éléments du DOM
+    const actionBtn = document.getElementById('actionBtn');
+    const colorDisplay = document.getElementById('colorDisplay');
+    const timerDisplay = document.getElementById('timer');
+    const sliderContainer = document.getElementById('sliderContainer');
+    const comparisonContainer = document.getElementById('comparisonContainer');
+    const scoreDisplay = document.getElementById('score-display');
+    const scoreText = document.getElementById('scoreText');
+    const instructions = document.getElementById('instructions');
+    const diffButtons = document.querySelectorAll('.diff-btn');
+
+    const rSlider = document.getElementById('red');
+    const gSlider = document.getElementById('green');
+    const bSlider = document.getElementById('blue');
+    const rVal = document.getElementById('redVal');
+    const gVal = document.getElementById('greenVal');
+    const bVal = document.getElementById('blueVal');
+
+    // Gestion du clic sur les boutons de difficulté
+    diffButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            diffButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedTime = parseInt(btn.getAttribute('data-time'));
+            selectedMode = btn.getAttribute('data-mode');
+        });
+    });
+
+    // Met à jour la couleur du grand rectangle principal en temps réel
+    function updatePreview() {
+        const rgbStr = `rgb(${rSlider.value}, ${gSlider.value}, ${bSlider.value})`;
+        rVal.textContent = rSlider.value;
+        gVal.textContent = gSlider.value;
+        bVal.textContent = bSlider.value;
+
+        if (gameState === 'guessing') {
+            colorDisplay.style.backgroundColor = rgbStr;
+        }
+    }
+
+    [rSlider, gSlider, bSlider].forEach(slider => {
+        slider.addEventListener('input', updatePreview);
+    });
+
+    actionBtn.addEventListener('click', () => {
+        if (gameState === 'start' || gameState === 'result') {
+            startNewGame();
+        } else if (gameState === 'guessing') {
+            showResults();
+        }
+    });
+
+    // Étape 1 : Affichage de la couleur cible
+    function startNewGame() {
+        gameState = 'memorizing';
+        actionBtn.style.display = 'none';
+        sliderContainer.style.display = 'none';
+        comparisonContainer.style.display = 'none';
+        scoreDisplay.style.display = 'none';
+        colorDisplay.style.display = 'flex';
+        instructions.textContent = "Regardez attentivement cette couleur...";
+        
+        // Désactiver les boutons de difficulté pendant la partie
+        diffButtons.forEach(btn => btn.disabled = true);
+
+        targetColor.r = Math.floor(Math.random() * 256);
+        targetColor.g = Math.floor(Math.random() * 256);
+        targetColor.b = Math.floor(Math.random() * 256);
+
+        colorDisplay.style.backgroundColor = `rgb(${targetColor.r}, ${targetColor.g}, ${targetColor.b})`;
+        colorDisplay.textContent = "";
+
+        rSlider.value = 127;
+        gSlider.value = 127;
+        bSlider.value = 127;
+
+        let timeLeft = selectedTime;
+        timerDisplay.style.color = '#dc3545';
+        timerDisplay.textContent = timeLeft;
+        
+        countdown = setInterval(() => {
+            timeLeft--;
+            if (timeLeft <= 0) {
+                clearInterval(countdown);
+                timerDisplay.textContent = "";
+                switchToGuessing();
+            } else {
+                timerDisplay.textContent = timeLeft;
+            }
+        }, 1000);
+    }
+
+    // Étape 2 : Phase de recherche
+    function switchToGuessing() {
+        gameState = 'guessing';
+        instructions.textContent = "À vous de jouer ! Modifiez les curseurs pour reproduire la couleur.";
+        colorDisplay.textContent = ""; 
+        
+        updatePreview();
+        
+        sliderContainer.style.display = 'flex';
+        actionBtn.textContent = "Valider ma réponse";
+        actionBtn.style.display = 'inline-block';
+
+        // Logique spécifique au mode Chronomètre
+        if (selectedMode === 'chrono') {
+            guessingSeconds = 0;
+            timerDisplay.style.color = '#ffc107'; // Couleur orange/jaune pour le chrono
+            timerDisplay.textContent = "Chrono : 0s";
+            
+            guessingInterval = setInterval(() => {
+                guessingSeconds++;
+                timerDisplay.textContent = `Chrono : ${guessingSeconds}s`;
+            }, 1000);
+        } else {
+            timerDisplay.textContent = "";
+        }
+    }
+
+    // Étape 3 : Calcul du score et affichage de la comparaison
+    function showResults() {
+        gameState = 'result';
+        sliderContainer.style.display = 'none';
+        colorDisplay.style.display = 'none';
+        
+        // Arrêt du chrono s'il était actif
+        if (selectedMode === 'chrono') {
+            clearInterval(guessingInterval);
+        }
+        timerDisplay.textContent = "";
+        
+        // Réactiver les boutons de difficulté
+        diffButtons.forEach(btn => btn.disabled = false);
+        
+        const userR = parseInt(rSlider.value);
+        const userG = parseInt(gSlider.value);
+        const userB = parseInt(bSlider.value);
+
+        // Calcul de la distance euclidienne
+        const distance = Math.sqrt(
+            Math.pow(targetColor.r - userR, 2) +
+            Math.pow(targetColor.g - userG, 2) +
+            Math.pow(targetColor.b - userB, 2)
+        );
+
+        const maxDistance = Math.sqrt(3 * Math.pow(255, 2));
+        let score = Math.round(100 * (1 - (distance / maxDistance)));
+        
+        // Application de la pénalité de temps en mode Chrono (-3 points par seconde)
+        let penaltyText = "";
+        if (selectedMode === 'chrono') {
+            const penalty = guessingSeconds * 3;
+            score = score - penalty;
+            penaltyText = ` (Temps : ${guessingSeconds}s | Pénalité : -${penalty} pts)`;
+        }
+
+        if (score < 0) score = 0;
+
+        // Affichage du score
+        scoreText.textContent = score;
+        scoreDisplay.style.display = 'block';
+
+        if (score >= 90) scoreDisplay.style.color = '#28a745';      
+        else if (score >= 70) scoreDisplay.style.color = '#ffc107'; 
+        else scoreDisplay.style.color = '#dc3545';                  
+
+        // Configuration des boîtes de comparaison
+        const targetComp = document.getElementById('targetComp');
+        const userComp = document.getElementById('userComp');
+
+        targetComp.style.backgroundColor = `rgb(${targetColor.r}, ${targetColor.g}, ${targetColor.b})`;
+        targetComp.textContent = `Originale\nR: ${targetColor.r}\nV: ${targetColor.g}\nB: ${targetColor.b}`;
+        
+        userComp.style.backgroundColor = `rgb(${userR}, ${userG}, ${userB})`;
+        userComp.textContent = `La vôtre\nR: ${userR}\nV: ${userG}\nB: ${userB}`;
+
+        comparisonContainer.style.display = 'flex';
+        instructions.textContent = "Alors, verdict ? Regardez la différence :" + penaltyText;
+        
+        actionBtn.textContent = "Rejouer !";
+    }
+</script>
+
+</body>
+</html>
